@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeSphere - Personal Security Dashboard</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f7f9fa; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        h1 { color: #e11d48; text-align: center; font-size: 28px; margin-bottom: 5px; }
+        p.subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+        .sos-btn { display: block; width: 160px; height: 160px; margin: 0 auto 30px; border: none; border-radius: 50%; background-color: #e11d48; color: white; font-size: 24px; font-weight: bold; cursor: pointer; box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); animation: pulse 2s infinite; }
+        .sos-btn:active { transform: scale(0.95); }
+        .section { margin-top: 25px; padding-top: 20px; border-top: 1px solid #eaeaea; }
+        h3 { margin-bottom: 10px; color: #1e293b; }
+        ul { list-style: none; padding: 0; margin: 0; }
+        li { background: #f1f5f9; padding: 10px 15px; margin-bottom: 8px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 14px; }
+        .badge { background: #10b981; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; }
+        #log { background: #1e1e1e; color: #00ff00; font-family: monospace; padding: 15px; border-radius: 6px; max-height: 150px; overflow-y: auto; font-size: 12px; display: none; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(225, 29, 72, 0); } 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>SafeSphere</h1>
+    <p class="subtitle">Tech for Women's Safety & Security</p>
+
+    <button class="sos-btn" onclick="triggerSOS()">SOS</button>
+
+    <div id="log-section" class="section" style="display:none;">
+        <h3>System Logs</h3>
+        <div id="log"></div>
+    </div>
+
+    <div class="section">
+        <h3>Trusted Contacts (Alert Recipients)</h3>
+        <ul id="contacts-list">Loading emergency contacts...</ul>
+    </div>
+
+    <div class="section">
+        <h3>Verified Nearest Safe Zones</h3>
+        <ul id="safezones-list">Loading verified zones...</ul>
+    </div>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:5000/api';
+
+    // Fetch setup data on load
+    window.addEventListener('DOMContentLoaded', () => {
+        fetchContacts();
+        fetchSafeZones();
+    });
+
+    async function fetchContacts() {
+        try {
+            const res = await fetch(`${API_URL}/contacts`);
+            const json = await res.json();
+            const list = document.getElementById('contacts-list');
+            list.innerHTML = json.data.map(c => `<li><span><strong>${c.name}</strong> (${c.phone})</span> <span class="badge">SMS Enabled</span></li>`).join('');
+        } catch (e) {
+            document.getElementById('contacts-list').innerHTML = "<li>Failed to load contacts. Ensure server is live.</li>";
+        }
+    }
+
+    async function fetchSafeZones() {
+        try {
+            const res = await fetch(`${API_URL}/safe-zones`);
+            const json = await res.json();
+            const list = document.getElementById('safezones-list');
+            list.innerHTML = json.data.map(z => `<li><span><strong>${z.name}</strong><br><small>${z.address}</small></span> <span style="color:#2563eb; font-size:12px;">Active Tracking</span></li>`).join('');
+        } catch (e) {
+            document.getElementById('safezones-list').innerHTML = "<li>Failed to load safe zones.</li>";
+        }
+    }
+
+    async function triggerSOS() {
+        // Mock user coordinates (Simulating GPS lookup)
+        const mockLat = 40.7128 + (Math.random() - 0.5) * 0.01;
+        const mockLng = -74.0060 + (Math.random() - 0.5) * 0.01;
+
+        const logDiv = document.getElementById('log');
+        document.getElementById('log-section').style.display = 'block';
+        logDiv.style.display = 'block';
+        logDiv.innerHTML += `[${new Date().toLocaleTimeString()}] 🚨 Initializing SOS Signal...<br>`;
+
+        try {
+            const response = await fetch(`${API_URL}/sos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: "USER_01",
+                    location: { lat: mockLat, lng: mockLng },
+                    timestamp: new Date().toISOString()
+                })
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                logDiv.innerHTML += `[SUCCESS] Alert broadcasted to: ${result.dispatchedTo.join(', ')}<br>`;
+                logDiv.innerHTML += `[MAP LINK] <a href="${result.mapLink}" target="_blank" style="color: #00ffff">${result.mapLink}</a><br><br>`;
+            }
+        } catch (error) {
+            logDiv.innerHTML += `[ERROR] Broadcast failed. Check server connection.<br><br>`;
+        }
+        logDiv.scrollTop = logDiv.scrollHeight;
+    }
+</script>
+</body>
+</html>
